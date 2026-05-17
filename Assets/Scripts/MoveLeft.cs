@@ -4,28 +4,40 @@ public class MoveLeft : MonoBehaviour
 {
     public float speed = 10f;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
+    [HideInInspector] public int obstacleType;
+    [HideInInspector] public ObstacleObjectPool pool;
 
+    private PlayerController player;
+
+    private void Start()
+    {
+        player = FindFirstObjectByType<PlayerController>();
+
+        if (pool == null)
+        {
+            pool = FindFirstObjectByType<ObstacleObjectPool>();
+        }
     }
 
-    // Update is called once per frame
-    void Update()
+    private void Update()
     {
-        // 1.17 stop moving left when the game is over
-        GameObject player = GameObject.Find("Player");
-        bool isGameOver = player.GetComponent<PlayerController>().gameOver;
-        if (isGameOver)
+        if (player != null && player.gameOver)
         {
-            speed = 0;
+            return;
         }
 
-        transform.Translate(Vector3.left * speed * Time.deltaTime);
+        transform.position += Vector3.left * speed * Time.deltaTime;
 
-        if (transform.position.x < -15 && gameObject.CompareTag("Obstacle"))
+        if (transform.position.x < -15f)
         {
-            Destroy(gameObject);
+            if (pool != null)
+            {
+                pool.Release(gameObject, obstacleType);
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
     }
 }

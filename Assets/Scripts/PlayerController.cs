@@ -8,6 +8,7 @@ public class PlayerController : MonoBehaviour
     // 1.15 handle game over state
     public bool gameOver = false;
     private Rigidbody rb;
+    private Collider playerCollider;
     private InputAction jumpAction;
 
     // 1.7 Add a boolean to check if the player is on the ground
@@ -16,6 +17,7 @@ public class PlayerController : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        playerCollider = GetComponent<Collider>();
         jumpAction = InputSystem.actions.FindAction("Jump");
     }
 
@@ -45,6 +47,29 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    private void FixedUpdate()
+    {
+        if (gameOver || playerCollider == null)
+        {
+            return;
+        }
+
+        Collider[] hits = Physics.OverlapBox(
+            playerCollider.bounds.center,
+            playerCollider.bounds.extents,
+            transform.rotation
+        );
+
+        foreach (Collider hit in hits)
+        {
+            if (hit != playerCollider && IsObstacle(hit.gameObject))
+            {
+                GameOver();
+                return;
+            }
+        }
+    }
+
     // 1.7 Set isOnGround to true when the player collides with the ground
     private void OnCollisionEnter(Collision collision)
     {
@@ -53,10 +78,30 @@ public class PlayerController : MonoBehaviour
             isOnGround = true;
         }
         // 1.15 handle game over state when colliding with an obstacle
-        else if (collision.gameObject.CompareTag("Obstacle"))
+        else if (IsObstacle(collision.gameObject))
         {
-            Debug.Log("Game Over!");
-            gameOver = true;
+            GameOver();
         }
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (IsObstacle(other.gameObject))
+        {
+            GameOver();
+        }
+    }
+
+    private bool IsObstacle(GameObject other)
+    {
+        return other.CompareTag("Obstacle")
+            || other.transform.root.CompareTag("Obstacle")
+            || other.GetComponentInParent<MoveLeft>() != null;
+    }
+
+    private void GameOver()
+    {
+        Debug.Log("Game Over!");
+        gameOver = true;
     }
 }
