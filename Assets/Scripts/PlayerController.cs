@@ -9,6 +9,7 @@ public class PlayerController : MonoBehaviour
     public bool gameOver = false;
     private Rigidbody rb;
     private Collider playerCollider;
+    private InputActionMap playerActions;
     private InputAction jumpAction;
 
     // 1.7 Add a boolean to check if the player is on the ground
@@ -18,7 +19,18 @@ public class PlayerController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         playerCollider = GetComponent<Collider>();
-        jumpAction = InputSystem.actions.FindAction("Jump");
+        playerActions = InputSystem.actions.FindActionMap("Player");
+        jumpAction = playerActions?.FindAction("Jump");
+    }
+
+    void OnEnable()
+    {
+        playerActions?.Enable();
+    }
+
+    void OnDisable()
+    {
+        playerActions?.Disable();
     }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -38,7 +50,7 @@ public class PlayerController : MonoBehaviour
         }
 
         // 1.7 add isOnGround check before allowing the player to jump
-        if (jumpAction.triggered && isOnGround)
+        if (jumpAction != null && jumpAction.triggered && isOnGround)
         {
             // 1.5 make it jump
             rb.AddForce(jumpForce * Vector3.up, ForceMode.Impulse);
